@@ -1,10 +1,7 @@
-// en: ui/screens/AutoDetailScreen.kt
 package com.project.autofacil.ui.screens
 
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.layout.*
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material3.*
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
@@ -23,47 +20,42 @@ import coil.compose.rememberAsyncImagePainter
 import com.project.autofacil.Model.Auto
 import com.project.autofacil.R
 import com.project.autofacil.ViewModels.AutoViewModel
+import com.project.autofacil.ViewModels.UsuarioViewModel
 import com.project.autofacil.navigation.Screen
 
-
-@OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun AutoDetailScreen(
     navController: NavController,
     autoViewModel: AutoViewModel,
-    autoId: String? // Recibimos el ID desde la navegación
+    usuarioViewModel: UsuarioViewModel, // AÑADIDO
+    autoId: String?
 ) {
-    // 1. Pedimos al ViewModel que cargue el auto específico
     LaunchedEffect(autoId) {
         if (autoId != null) {
             autoViewModel.getAutoById(autoId)
         }
     }
 
-    // 2. Observamos el auto seleccionado en el ViewModel
     val autoSeleccionado by autoViewModel.autoSeleccionado.collectAsState()
 
-    Scaffold(
-        topBar = {
-            TopAppBar(
-                title = { Text(autoSeleccionado?.let { "${it.marca} ${it.modelo}" } ?: "Detalle del Auto") },
-                navigationIcon = {
-                    IconButton(onClick = { navController.popBackStack() }) { // Botón para volver atrás
-                        Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = "Volver")
-                    }
-                }
-            )
-        }
-    ) { innerPadding ->
-        // 3. Mostramos un indicador de carga o los detalles del auto
-        Box(modifier = Modifier.fillMaxSize().padding(innerPadding), contentAlignment = Alignment.Center) {
+    AppScaffold(
+        navController = navController,
+        usuarioViewModel = usuarioViewModel,
+        title = autoSeleccionado?.let { "${it.marca} ${it.modelo}" } ?: "Detalle del Auto"
+    ) { modifier ->
+        Box(
+            modifier = modifier.fillMaxSize(),
+            contentAlignment = Alignment.Center
+        ) {
             if (autoSeleccionado == null || autoSeleccionado?.id != autoId?.toIntOrNull()) {
                 CircularProgressIndicator()
             } else {
                 autoSeleccionado?.let { auto ->
-                    DetalleAutoContent(auto = auto,
+                    DetalleAutoContent(
+                        auto = auto,
                         navController = navController,
-                        autoId = auto.id.toString())
+                        autoId = auto.id.toString()
+                    )
                 }
             }
         }

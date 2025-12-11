@@ -14,32 +14,45 @@ import androidx.compose.ui.unit.dp
 import androidx.navigation.NavController
 import com.project.autofacil.ViewModels.UsuarioViewModel
 import com.project.autofacil.navigation.Screen
-import kotlin.coroutines.coroutineContext
 
 @Composable
-fun resumenScreen(viewModel: UsuarioViewModel, navController: NavController){
+fun ResumenScreen(
+    navController: NavController,
+    viewModel: UsuarioViewModel
+) {
     val estado by viewModel.estado.collectAsState()
 
-    Column(Modifier.padding(16.dp)) {
-        Text("Resumen del registro", style = MaterialTheme.typography.headlineMedium)
-        Text("Nombre: ${estado.nombre}")
-        Text("Correo: ${estado.correo}")
-        Text("Direccion: ${estado.direccion}")
-        Text("Contraseña: ${"*".repeat(n= estado.clave.length)}")
-        Text("Terminos ${if(estado.aceptaTerminos) "Aceptados" else "No aceptados" }" )
-        //boton para ir a la Home page
-        Button(
-            onClick = {
-                navController.navigate(Screen.Home.route){
-                    popUpTo(Screen.Home.route){
-                        inclusive= true
-                    }
-                }
-            },
-            modifier = Modifier.fillMaxWidth().padding(top = 16.dp)
+    AppScaffold(
+        navController = navController,
+        usuarioViewModel = viewModel,
+        title = "Resumen de Registro"
+    ) { modifier ->
+        Column(
+            modifier = modifier
+                .fillMaxWidth()
+                .padding(16.dp)
         ) {
-            Text("Inicio")
+            Text("Resumen del registro", style = MaterialTheme.typography.headlineMedium)
+            Text("Nombre: ${estado.nombre}")
+            Text("Correo: ${estado.correo}")
+            Text("Direccion: ${estado.direccion}")
+            Text("Contraseña: ${"*".repeat(n = estado.clave.length)}")
+            Text("Terminos ${if (estado.aceptaTerminos) "Aceptados" else "No aceptados"}")
+            //boton para ir a la Home page
+            Button(
+                onClick = {
+                    navController.navigate(Screen.Home.route) {
+                        popUpTo(Screen.Home.route) {
+                            inclusive = true
+                        }
+                    }
+                },
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .padding(top = 16.dp)
+            ) {
+                Text("Inicio")
+            }
         }
     }
-
 }

@@ -16,17 +16,13 @@ import com.project.autofacil.ViewModels.AutoViewModel
 import com.project.autofacil.ViewModels.UsuarioViewModel
 import com.project.autofacil.data.AutoEntity
 
-@OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun AgregarAutoScreen(
     navController: NavController,
     autoViewModel: AutoViewModel,
     usuarioViewModel: UsuarioViewModel
 ) {
-    // Solo admin: si no es admin, lo echamos para atrás
     val cliente by usuarioViewModel.cliente.collectAsState()
-
-    val context = LocalContext.current
     var selectedImageUri by remember { mutableStateOf<Uri?>(null) }
     val launcher = rememberLauncherForActivityResult(
         contract = ActivityResultContracts.GetContent()
@@ -45,19 +41,15 @@ fun AgregarAutoScreen(
     var anio by remember { mutableStateOf("") }
     var kilometraje by remember { mutableStateOf("") }
     var precio by remember { mutableStateOf("") }
-
     var error by remember { mutableStateOf<String?>(null) }
 
-    Scaffold(
-        topBar = {
-            TopAppBar(
-                title = { Text("Agregar auto") }
-            )
-        }
-    ) { padding ->
+    AppScaffold(
+        navController = navController,
+        usuarioViewModel = usuarioViewModel,
+        title = "Agregar Auto Nuevo"
+    ) { modifier ->
         Column(
-            modifier = Modifier
-                .padding(padding)
+            modifier = modifier
                 .padding(16.dp)
                 .fillMaxSize(),
             verticalArrangement = Arrangement.Top
@@ -120,7 +112,6 @@ fun AgregarAutoScreen(
             Spacer(Modifier.height(12.dp))
 
             selectedImageUri?.let { uri ->
-                // Vista previa simple
                 AsyncImage(
                     model = uri,
                     contentDescription = "Foto seleccionada",

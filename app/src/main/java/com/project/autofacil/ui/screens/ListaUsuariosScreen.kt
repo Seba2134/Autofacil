@@ -10,7 +10,6 @@ import androidx.compose.ui.unit.dp
 import androidx.navigation.NavController
 import com.project.autofacil.ViewModels.UsuarioViewModel
 
-@OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun ListaUsuariosScreen(
     navController: NavController,
@@ -19,20 +18,20 @@ fun ListaUsuariosScreen(
     val usuarioActual by usuarioViewModel.usuarioActual.collectAsState()
     val usuarios by usuarioViewModel.todosLosUsuarios.collectAsState()
 
-    // Si no hay usuario o no es admin -> volver atrás
     LaunchedEffect(usuarioActual) {
         if (usuarioActual == null || usuarioActual?.rol != "admin") {
             navController.popBackStack()
         }
     }
-    Scaffold(
-        topBar = {
-            TopAppBar(title = { Text("Usuarios registrados") })
-        }
-    ) { padding ->
+
+    AppScaffold(
+        navController = navController,
+        usuarioViewModel = usuarioViewModel,
+        title = "Usuarios registrados"
+    ) { modifier ->
         LazyColumn(
-            modifier = Modifier
-                .padding(padding)
+            modifier = modifier
+                .fillMaxSize()
                 .padding(16.dp)
         ) {
             items(usuarios) { usuario ->

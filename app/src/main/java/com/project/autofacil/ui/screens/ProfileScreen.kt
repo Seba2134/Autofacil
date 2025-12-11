@@ -26,35 +26,25 @@ import com.project.autofacil.R
 import com.project.autofacil.ViewModels.UsuarioViewModel
 import com.project.autofacil.navigation.Screen
 
-@OptIn(ExperimentalMaterial3Api::class)
 @Composable
-// 1. Recibimos UsuarioViewModel en lugar de MainViewModel
 fun ProfileScreen(
     navController: NavController,
     viewModel: UsuarioViewModel
 ) {
-    // Obtenemos el estado del usuario desde el ViewModel
     val estadoUsuario by viewModel.estado.collectAsState()
     val cliente by viewModel.cliente.collectAsState()
 
     val nombreMostrado = cliente?.nombre ?: estadoUsuario.nombre
     val correoMostrado = cliente?.email ?: estadoUsuario.correo
 
-    Scaffold(
-        topBar = {
-            TopAppBar(
-                title = { Text("Mi Perfil") },
-                colors = TopAppBarDefaults.topAppBarColors(
-                    containerColor = MaterialTheme.colorScheme.primary,
-                    titleContentColor = Color.White
-                )
-            )
-        }
-    ) { innerPadding ->
+    AppScaffold(
+        navController = navController,
+        usuarioViewModel = viewModel,
+        title = "Mi Perfil"
+    ) { modifier ->
         Column(
-            modifier = Modifier
+            modifier = modifier
                 .fillMaxSize()
-                .padding(innerPadding)
                 .padding(16.dp), // Añade un padding general
             horizontalAlignment = Alignment.CenterHorizontally
         ) {
@@ -62,8 +52,6 @@ fun ProfileScreen(
 
             // Ícono de Perfil grande
             Image(
-                // Usa un ícono genérico de tus recursos drawable.
-                // Si no tienes uno, puedes usar Icons.Default.Person
                 painter = painterResource(id = R.drawable.ic_profile_user), // Reemplaza con tu ícono
                 contentDescription = "Foto de perfil",
                 contentScale = ContentScale.Crop,

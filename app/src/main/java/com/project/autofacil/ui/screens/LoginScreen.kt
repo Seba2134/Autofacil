@@ -20,67 +20,75 @@ fun LoginScreen(
     val loginError by usuarioViewModel.loginError.collectAsState()
     val usuarioActual by usuarioViewModel.usuarioActual.collectAsState()
 
-    // Si el login fue exitoso -> navegar a Home (Autos)
+    // Si ya existe un usuario logueado, saltamos automáticamente al Home
     LaunchedEffect(usuarioActual) {
         if (usuarioActual != null) {
             navController.navigate(Screen.Home.route) {
+                // Eliminamos el Login del historial para que al volver atrás no regrese al login
                 popUpTo(Screen.Login.route) { inclusive = true }
             }
         }
     }
 
-    Column(
-        modifier = Modifier
-            .fillMaxSize()
-            .padding(24.dp),
-        verticalArrangement = Arrangement.Center
-    ) {
-        Text(
-            text = "Iniciar sesión",
-            style = MaterialTheme.typography.headlineSmall
-        )
-
-        Spacer(modifier = Modifier.height(16.dp))
-
-        OutlinedTextField(
-            value = correo,
-            onValueChange = { correo = it },
-            label = { Text("Correo") },
-            modifier = Modifier.fillMaxWidth()
-        )
-
-        Spacer(modifier = Modifier.height(8.dp))
-
-        OutlinedTextField(
-            value = contrasena,
-            onValueChange = { contrasena = it },
-            label = { Text("Contraseña") },
-            modifier = Modifier.fillMaxWidth()
-        )
-
-        if (loginError != null) {
-            Spacer(modifier = Modifier.height(8.dp))
-            Text(
-                text = loginError ?: "",
-                color = MaterialTheme.colorScheme.error
-            )
-        }
-
-        Spacer(modifier = Modifier.height(16.dp))
-
-        Button(
-            onClick = { usuarioViewModel.iniciarSesion(correo, contrasena) },
-            modifier = Modifier.fillMaxWidth()
+    AppScaffold(
+        navController = navController,
+        usuarioViewModel = usuarioViewModel,
+        title = "Iniciar Sesión"
+    ) { modifier ->
+        Column(
+            modifier = modifier
+                .fillMaxSize()
+                .padding(24.dp),
+            verticalArrangement = Arrangement.Center
         ) {
-            Text("Ingresar")
-        }
+            Text(
+                text = "Iniciar sesión",
+                style = MaterialTheme.typography.headlineSmall
+            )
 
-        Spacer(modifier = Modifier.height(8.dp))
+            Spacer(modifier = Modifier.height(16.dp))
 
-        TextButton(onClick = {
-            navController.navigate(Screen.Registro.route)
-        }) {
-            Text("¿No tienes cuenta? Regístrate")
+            OutlinedTextField(
+                value = correo,
+                onValueChange = { correo = it },
+                label = { Text("Correo") },
+                modifier = Modifier.fillMaxWidth()
+            )
+
+            Spacer(modifier = Modifier.height(8.dp))
+
+            OutlinedTextField(
+                value = contrasena,
+                onValueChange = { contrasena = it },
+                label = { Text("Contraseña") },
+                modifier = Modifier.fillMaxWidth()
+            )
+
+            if (loginError != null) {
+                Spacer(modifier = Modifier.height(8.dp))
+                Text(
+                    text = loginError ?: "",
+                    color = MaterialTheme.colorScheme.error
+                )
+            }
+
+            Spacer(modifier = Modifier.height(16.dp))
+
+            Button(
+                onClick = { usuarioViewModel.iniciarSesion(correo, contrasena) },
+                modifier = Modifier.fillMaxWidth()
+            ) {
+                Text("Ingresar")
+            }
+
+            Spacer(modifier = Modifier.height(8.dp))
+
+            // Esta es la única vía de acceso al registro
+            TextButton(onClick = {
+                navController.navigate(Screen.Registro.route)
+            }) {
+                Text("¿No tienes cuenta? Regístrate")
+            }
         }
     }
 }

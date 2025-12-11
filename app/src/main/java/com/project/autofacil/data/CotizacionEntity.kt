@@ -1,9 +1,10 @@
 package com.project.autofacil.data
 
+import androidx.room.ColumnInfo
 import androidx.room.Entity
 import androidx.room.ForeignKey
+import androidx.room.Index
 import androidx.room.PrimaryKey
-import androidx.room.ColumnInfo
 
 /**
  * Representa la tabla 'cotizaciones' en la base de datos.
@@ -26,7 +27,9 @@ import androidx.room.ColumnInfo
             childColumns = ["idCliente"],
             onDelete = ForeignKey.CASCADE // Si se borra un usuario, se borran sus cotizaciones.
         )
-    ]
+    ],
+    // PURIFICAR: Agregamos el índice para optimizar las consultas y eliminar el warning
+    indices = [Index(value = ["idCliente"])]
 )
 data class CotizacionEntity(
     @PrimaryKey(autoGenerate = true)

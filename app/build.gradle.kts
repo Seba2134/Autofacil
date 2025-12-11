@@ -1,4 +1,3 @@
-// La línea 'import androidx.glance...' ha sido eliminada de aquí.
 plugins {
     alias(libs.plugins.android.application)
     alias(libs.plugins.kotlin.android)
@@ -48,13 +47,13 @@ android {
     }
 
     composeOptions {
-        kotlinCompilerExtensionVersion = "1.5.3"
+        // ELIMINADO: kotlinCompilerExtensionVersion = "1.5.3" 
+        // El plugin 'compose.compiler' maneja esto automáticamente ahora.
     }
 
 } // Fin del bloque 'android'
 
 dependencies {
-    // El resto de tus dependencias permanece exactamente igual...
     implementation("com.google.maps.android:maps-compose:4.3.3")
     implementation("com.google.android.gms:play-services-maps:18.2.0")
 
@@ -83,9 +82,7 @@ dependencies {
     kapt("androidx.room:room-compiler:$room_version")
     implementation("androidx.room:room-ktx:$room_version")
 
-    // Coil para cargar imágenes desde URL
-
-    // Dependencias de Testing
+    // Testing
     testImplementation(libs.junit)
     androidTestImplementation(libs.androidx.junit)
     androidTestImplementation(libs.androidx.espresso.core)
@@ -99,5 +96,4 @@ dependencies {
     androidTestImplementation("androidx.test.ext:junit:1.2.1")
     androidTestImplementation("androidx.test.espresso:espresso-core:3.6.1")
     testImplementation("org.jetbrains.kotlin:kotlin-test:1.9.0")
-
 }
