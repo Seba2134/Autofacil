@@ -8,10 +8,13 @@ import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.navigation.NavController
 import com.project.autofacil.ViewModels.AutoViewModel
+import com.project.autofacil.ViewModels.CotizacionViewModel
 import com.project.autofacil.ViewModels.UsuarioViewModel
 import com.project.autofacil.Model.Auto
 import com.project.autofacil.Model.Cliente
@@ -23,15 +26,24 @@ fun CotizacionScreen(
     navController: NavController,
     autoViewModel: AutoViewModel,
     usuarioViewModel: UsuarioViewModel,
+    cotizacionViewModel: CotizacionViewModel,
     autoId: String?
 ) {
     val auto by autoViewModel.autoSeleccionado.collectAsState()
     val cliente by usuarioViewModel.cliente.collectAsState()
+    val valorUF by cotizacionViewModel.valorUF.collectAsState()
+
+    // DEBUG: Verificamos qué está llegando
+    val autoIdReal = autoId ?: "NULO"
+    val autoEstado = if (auto != null) "Listo (ID: ${auto!!.id})" else "Cargando/Null"
+    val clienteEstado = if (cliente != null) "Listo (${cliente!!.nombre})" else "Cargando/Null"
 
     LaunchedEffect(autoId) {
         if (autoId != null) {
+            // Forzamos la búsqueda del auto
             autoViewModel.getAutoById(autoId)
         }
+        cotizacionViewModel.cargarIndicadoresEconomicos()
     }
 
     AppScaffold(
@@ -45,24 +57,56 @@ fun CotizacionScreen(
                 .padding(16.dp),
             contentAlignment = Alignment.TopCenter
         ) {
-            if (auto == null || cliente == null || auto?.id.toString() != autoId) {
-                CircularProgressIndicator()
-            } else {
-                auto?.let { autoActual ->
-                    cliente?.let { clienteActual ->
-                        ContenidoCotizacion(auto = autoActual, cliente = clienteActual)
+            // --- DIAGNÓSTICO DE CARGA ---
+            // Hemos relajado la condición. Si falta algo, mostramos el reporte de error en vez del círculo infinito.
+            if (auto == null || cliente == null) {
+                Column(
+                    modifier = Modifier.align(Alignment.Center),
+                    horizontalAlignment = Alignment.CenterHorizontally
+                ) {
+                    CircularProgressIndicator()
+                    Spacer(modifier = Modifier.height(16.dp))
+                    Text("Esperando datos...", style = MaterialTheme.typography.titleMedium)
+                    Spacer(modifier = Modifier.height(8.dp))
+
+                    // ESTO ES LO IMPORTANTE: Nos dirá qué falla
+                    Card(colors = CardDefaults.cardColors(containerColor = Color(0xFFFFEBEE))) {
+                        Column(modifier = Modifier.padding(16.dp)) {
+                            Text("REPORTE DE ESTADO:", fontWeight = FontWeight.Bold, color = Color.Red)
+                            Text("• ID Recibido: $autoIdReal")
+                            Text("• Auto en ViewModel: $autoEstado")
+                            Text("• Cliente en ViewModel: $clienteEstado")
+                        }
+                    }
+
+                    Spacer(modifier = Modifier.height(16.dp))
+                    Button(onClick = {
+                        // Botón de emergencia para reintentar buscar el auto
+                        if (autoId != null) autoViewModel.getAutoById(autoId)
+                    }) {
+                        Text("Reintentar Carga")
                     }
                 }
+            } else {
+                // Si todo está bien, mostramos el contenido normal
+                ContenidoCotizacion(
+                    auto = auto!!,
+                    cliente = cliente!!,
+                    valorUF = valorUF
+                )
             }
         }
     }
 }
 
 @Composable
-fun ContenidoCotizacion(auto: Auto, cliente: Cliente) {
-    val precioFinanciado = auto.precio * 0.90 // Descuento del 10%
+fun ContenidoCotizacion(
+    auto: Auto,
+    cliente: Cliente,
+    valorUF: Double?
+) {
+    val precioFinanciado = auto.precio * 0.90
 
-    // PURIFICAR: Uso moderno de Locale para evitar warnings de deprecación
     val currencyFormat = NumberFormat.getCurrencyInstance(Locale.forLanguageTag("es-CL"))
     currencyFormat.maximumFractionDigits = 0
 
@@ -83,16 +127,30 @@ fun ContenidoCotizacion(auto: Auto, cliente: Cliente) {
                 InfoLinea("Cliente:", cliente.nombre)
                 InfoLinea("Email:", cliente.email)
 
-                // PURIFICAR: Reemplazado Divider por HorizontalDivider
                 HorizontalDivider(modifier = Modifier.padding(vertical = 8.dp))
 
                 InfoLinea("Vehículo:", "${auto.marca} ${auto.modelo}")
                 InfoLinea("Año:", auto.anio.toString())
 
-                // PURIFICAR: Reemplazado Divider por HorizontalDivider
                 HorizontalDivider(modifier = Modifier.padding(vertical = 8.dp))
 
                 InfoLinea("Precio Lista:", currencyFormat.format(auto.precio))
+
+                if (valorUF != null && valorUF > 0) {
+                    val precioEnUF = auto.precio / valorUF
+                    InfoLinea(
+                        texto = "Precio en UF (Ref):",
+                        valor = String.format(Locale.US, "%.2f UF", precioEnUF)
+                    )
+                    Text(
+                        text = "Valor UF hoy (API): ${currencyFormat.format(valorUF)}",
+                        style = MaterialTheme.typography.bodySmall,
+                        color = Color.Gray,
+                        modifier = Modifier.fillMaxWidth(),
+                        textAlign = TextAlign.End
+                    )
+                }
+
                 InfoLinea(
                     texto = "Precio con Financiamiento:",
                     valor = currencyFormat.format(precioFinanciado),

@@ -22,15 +22,16 @@ class UsuarioViewModel(
 
     private val _estado = MutableStateFlow(UsuarioUiState())
     val estado: StateFlow<UsuarioUiState> = _estado
+
     private val _cliente = MutableStateFlow<Cliente?>(null)
+
+    // Esta es la variable CLAVE para la navegación. Antes se quedaba null al registrar.
     private val _usuarioActual = MutableStateFlow<UsuarioEntity?>(null)
     val usuarioActual: StateFlow<UsuarioEntity?> = _usuarioActual.asStateFlow()
 
     private val _loginError = MutableStateFlow<String?>(null)
     val loginError: StateFlow<String?> = _loginError.asStateFlow()
 
-    // Propiedad pública de solo lectura para que las pantallas (Vistas) la observen.
-    // Esta es la propiedad 'cliente' que resuelve tu error.
     val cliente: StateFlow<Cliente?> = _cliente.asStateFlow()
 
     fun onNombreChange(valor: String) {
@@ -77,7 +78,6 @@ class UsuarioViewModel(
             val usuarioExistente = usuarioDao.obtenerPorCorreo(correo)
 
             if (usuarioExistente != null) {
-                // Ya existe → actualizar errores en el estado para mostrar en la UI
                 _estado.update { estadoActual ->
                     estadoActual.copy(
                         errores = estadoActual.errores.copy(
@@ -99,6 +99,14 @@ class UsuarioViewModel(
             try {
                 val nuevoId = usuarioDao.registrar(nuevoUsuario)
 
+                // --- ¡CORRECCIÓN AQUÍ! ---
+                // Ahora creamos el objeto con el ID real que nos dio la base de datos
+                val usuarioRegistrado = nuevoUsuario.copy(id = nuevoId.toInt())
+
+                // IMPORTANTE: Actualizamos _usuarioActual para que la app sepa que estamos logueados
+                _usuarioActual.value = usuarioRegistrado
+
+                // Actualizamos _cliente también para mantener compatibilidad
                 _cliente.value = Cliente(
                     idCliente = nuevoId.toInt(),
                     nombre = nombre,
@@ -109,7 +117,6 @@ class UsuarioViewModel(
                     rol = "cliente"
                 )
             } catch (e: Exception) {
-                // Por si hubo conflicto u otro error inesperado
                 _estado.update { estadoActual ->
                     estadoActual.copy(
                         errores = estadoActual.errores.copy(
@@ -120,6 +127,7 @@ class UsuarioViewModel(
             }
         }
     }
+
     fun iniciarSesion(correo: String, contrasena: String) {
         viewModelScope.launch {
             val usuario = usuarioDao.login(correo, contrasena)
@@ -128,7 +136,6 @@ class UsuarioViewModel(
                 _usuarioActual.value = usuario
                 _loginError.value = null
 
-                // También rellenamos Cliente para reutilizarlo donde ya se usa
                 _cliente.value = Cliente(
                     idCliente = usuario.id,
                     nombre = usuario.nombre,
@@ -144,11 +151,12 @@ class UsuarioViewModel(
             }
         }
     }
+
     val todosLosUsuarios: StateFlow<List<UsuarioEntity>> = usuarioDao.obtenerTodos()
         .stateIn(
-            scope = viewModelScope, // El ciclo de vida del ViewModel
-            started = SharingStarted.WhileSubscribed(5000L), // Empieza a escuchar 5s después de que la UI deja de hacerlo
-            initialValue = emptyList() // El valor inicial mientras se cargan los datos
+            scope = viewModelScope,
+            started = SharingStarted.WhileSubscribed(5000L),
+            initialValue = emptyList()
         )
 
     fun cerrarSesion() {
@@ -156,5 +164,4 @@ class UsuarioViewModel(
         _usuarioActual.value = null
         _loginError.value = null
     }
-
 }

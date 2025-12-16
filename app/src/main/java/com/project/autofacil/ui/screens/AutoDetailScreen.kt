@@ -18,6 +18,7 @@ import androidx.compose.ui.unit.sp
 import androidx.navigation.NavController
 import coil.compose.rememberAsyncImagePainter
 import com.project.autofacil.Model.Auto
+import com.project.autofacil.Model.Cliente
 import com.project.autofacil.R
 import com.project.autofacil.ViewModels.AutoViewModel
 import com.project.autofacil.ViewModels.UsuarioViewModel
@@ -27,7 +28,7 @@ import com.project.autofacil.navigation.Screen
 fun AutoDetailScreen(
     navController: NavController,
     autoViewModel: AutoViewModel,
-    usuarioViewModel: UsuarioViewModel, // AÑADIDO
+    usuarioViewModel: UsuarioViewModel,
     autoId: String?
 ) {
     LaunchedEffect(autoId) {
@@ -37,6 +38,7 @@ fun AutoDetailScreen(
     }
 
     val autoSeleccionado by autoViewModel.autoSeleccionado.collectAsState()
+    val cliente by usuarioViewModel.cliente.collectAsState() // Obtenemos el cliente para validar
 
     AppScaffold(
         navController = navController,
@@ -53,6 +55,7 @@ fun AutoDetailScreen(
                 autoSeleccionado?.let { auto ->
                     DetalleAutoContent(
                         auto = auto,
+                        cliente = cliente, // Pasamos el cliente
                         navController = navController,
                         autoId = auto.id.toString()
                     )
@@ -63,7 +66,12 @@ fun AutoDetailScreen(
 }
 
 @Composable
-fun DetalleAutoContent(auto: Auto, navController: NavController, autoId: String) {
+fun DetalleAutoContent(
+    auto: Auto,
+    cliente: Cliente?,
+    navController: NavController,
+    autoId: String
+) {
     Column(
         modifier = Modifier
             .fillMaxSize()
@@ -98,17 +106,21 @@ fun DetalleAutoContent(auto: Auto, navController: NavController, autoId: String)
         InfoRow(label = "Año:", value = auto.anio.toString())
         InfoRow(label = "Precio:", value = "$${"%,d".format(auto.precio)}")
         InfoRow(label = "Kilometraje:", value = "${"%,d".format(auto.kilometraje)} km")
-        Spacer(modifier = Modifier.weight(1f)) // Empuja el botón hacia abajo
+        Spacer(modifier = Modifier.weight(1f))
 
+        // Botón de acción
         Button(
             onClick = {
                 navController.navigate(Screen.CotizacionScreen.createRoute(autoId))
             },
+            // PURIFICAR: Solo habilitamos el botón si hay un cliente logueado.
+            // Esto evita llegar a la siguiente pantalla y quedarse cargando eternamente por falta de usuario.
+            enabled = cliente != null,
             modifier = Modifier
                 .fillMaxWidth()
                 .padding(vertical = 16.dp)
         ) {
-            Text("COTIZAR", fontSize = 16.sp)
+            Text(if (cliente != null) "COTIZAR" else "Inicia sesión para cotizar", fontSize = 16.sp)
         }
     }
 }
